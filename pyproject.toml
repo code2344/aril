@@ -1,6 +1,6 @@
 [project]
 name = "aril"
-version = "0.1.0"
+version = "1.0.1"
 description = "Lossless text compression with a byte-level language model"
 readme = "README.md"
 requires-python = ">=3.13"
