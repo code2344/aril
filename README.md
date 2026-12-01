@@ -1,6 +1,15 @@
 <div align="center">
-  <img src=".github/assets/logo.svg" alt="ARIL" width="540">
+
+<img src=".github/assets/logo.svg" alt="ARIL" width="540">
+
+[![PyPI](https://img.shields.io/pypi/v/aril?style=flat-square&logo=pypi)](https://pypi.org/project/aril/)
+[![Python](https://img.shields.io/pypi/pyversions/aril?style=flat-square&logo=python)](https://pypi.org/project/aril/)
+[![Build](https://img.shields.io/github/actions/workflow/status/code2344/aril/release.yml?style=flat-square&logo=github)](https://github.com/code2344/aril/actions)
+[![Downloads](https://img.shields.io/pypi/dm/aril?style=flat-square)](https://pypi.org/project/aril/)
+[![uv](https://img.shields.io/badge/uv-supported-7957D5?style=flat-square&logo=uv)](https://docs.astral.sh/uv/)
+
 </div>
+
 ARIL is a compression method that takes advantage of context, not just content. 
 
 Compression is inefficient. Encoding a text such as lorum ipsum in ascii produces `01001100 01101111 01110010 01110101 01101101 00100000 01101001 01110000 01110011 01110101 01101101`. Now, this is pretty long. If you were to talk to another person, and say "What word comes after lorum", they'll probably be able to tell you that it's ipsum. So, this program takes advantage of that, and, using a LLM, predicts the next word. This means you can then represent every single phrase, word, and file using a single float between 0 and 1. I explained that really poorly, but [this video](https://www.youtube.com/watch?v=qbsb9DpdZ6s) explains it better. This program, on 1 MiB of wikipedia, performed better than .zip and .gz. However, it isn't perfect yet, and it still loses to bzip2 and xz. 
