@@ -1,4 +1,5 @@
 import argparse
+import ast
 import gzip
 import sys
 from collections import Counter
@@ -10,6 +11,28 @@ from time import monotonic
 from .archive import ARCHIVE_VERSIONS, Progress, create_archive, extract_archive, list_archive
 from .codec import compress, decompress
 from .grouped import GROUP_MIB, Status
+
+
+LOGO = (
+    "                 ▄▒╣▓▒▄\n"
+    "             ╦@▒Ö╠▄▓▓▓▓▒╦\n"
+    "          #╩Ü╠▒▒▓▓▓▓▓▓▓▒▒\n"
+    "        ▐Ü░░╠╠╬╬╣▒▒▓▓▒╫▓▒▒\n"
+    "        j░░░╠╬▒▒▓▓▓▓▓▓▓▓▓╬H\n"
+    "          ╬╠░╠╬╬▒▓▓▓▓▓▓▓▒▒\n"
+    "          `╚▒╬▒▒▓▓▓▓▓▓▓▓▓^\n"
+    "             '╙╙╙╙╙╙╙╙╙'"
+)
+
+
+def print_header() -> None:
+    if not sys.stdout.isatty():
+        return
+    red = "\033[38;2;190;28;35m"
+    dim = "\033[38;2;128;128;128m"
+    reset = "\033[0m"
+    print(f"{red}{LOGO}{reset}")
+    print(f"{dim}ARIL  ·  neural, context-aware lossless compression{reset}\n")
 
 
 @contextmanager
@@ -76,8 +99,28 @@ def format_code(encoded: tuple[int, int, int]) -> str:
     return f"{digits}:{byte_count}:{prefix:b}"
 
 
-def decode_code(code: str, *, progress: Progress | None = None) -> bytes:
-    digits, byte_count, binary = code.strip().split(":")
+def decode_code(code: str, *, digits: int | None = None, byte_count: int | None = None,
+                progress: Progress | None = None) -> bytes:
+    text = code.strip()
+    if text.startswith("("):
+        value = ast.literal_eval(text)
+        if not isinstance(value, tuple) or len(value) != 3 or not all(isinstance(item, int) for item in value):
+            raise ValueError("Expected (prefix, digits, byte_count)")
+        prefix, digits, byte_count = value
+        return decompress(prefix, digits, byte_count, progress=progress)
+    if text.startswith("0."):
+        if digits is None or byte_count is None:
+            raise ValueError("Decimal input requires digit count and byte count")
+        decimal = text[2:]
+        if not decimal.isascii() or not decimal.isdecimal():
+            raise ValueError("Expected a decimal prefix such as 0.12345")
+        prefix = int(decimal or "0")
+        return decompress(prefix, digits, byte_count, progress=progress)
+    parts = text.split(":")
+    if len(parts) != 3:
+        raise ValueError("Expected tuple, decimal prefix, or digits:byte_count:binary_prefix")
+    digits_text, bytes_text, binary = parts
+    digits, byte_count = digits_text, bytes_text
     if not (
         digits.isascii() and digits.isdecimal()
         and byte_count.isascii() and byte_count.isdecimal()
@@ -92,6 +135,7 @@ def decode_code(code: str, *, progress: Progress | None = None) -> bytes:
 
 
 def interactive() -> None:
+    print_header()
     choice = int(input("Compress (1) or Decompress (2): "))
     if choice == 1:
         data = input("Text to compress: ").encode("utf-8")
@@ -110,9 +154,13 @@ def interactive() -> None:
 
         print(f"ARIL string: {format_code(encoded)}")
     elif choice == 2:
-        encoded = input("Input ARIL string (format: digits:byte_count:binary_prefix): ")
+        encoded = input("Input tuple, decimal prefix, or digits:byte_count:binary_prefix: ").strip()
+        decimal_digits = decimal_bytes = None
+        if encoded.startswith("0."):
+            decimal_digits = int(input("Decimal digit count: "))
+            decimal_bytes = int(input("Original byte count: "))
         with progress_bar("Decompressing") as (report, _):
-            recovered = decode_code(encoded, progress=report)
+            recovered = decode_code(encoded, digits=decimal_digits, byte_count=decimal_bytes, progress=report)
         print(recovered.decode("utf-8"))
     else:
         raise RuntimeError("Invalid input")
