@@ -8,32 +8,26 @@ Compression is inefficient. Encoding a text such as lorum ipsum in ascii produce
 
 Requirements: Python 3.13+, [uv](https://docs.astral.sh/uv/), and (optionally) Rust/Cargo for Git Preflate support.
 
+The recommended way to install Aril is using
+[uv](https://docs.astral.sh/uv/).
+
 ```sh
-git clone github.com/code2344/aril
-cd aril
-uv sync
+uv tool install aril
 ```
 
-Run ARIL directly from the checkout:
+Alternatively, run Aril without installing it:
 
 ```sh
-uv run aril --help
-```
-
-To install the command as a user-level tool instead:
-
-```sh
-uv tool install .
-aril --help
+uvx aril
 ```
 
 ## Files and folders
 
 ```sh
 uv sync
-uv run aril compress notes/ -o notes.aril
-uv run aril list notes.aril
-uv run aril decompress notes.aril -o restored/
+uvx aril compress notes/ -o notes.aril
+uvx aril list notes.aril
+uvx aril decompress notes.aril -o restored/
 ```
 
 `-o` is to set output, can be a directory or file name. 
@@ -45,8 +39,8 @@ The first operation that uses a predictor downloads its checkpoint from hugging 
 ## Solid compression
 
 ```sh
-uv run aril compress notes/ --model solid -o notes-solid.aril
-uv run aril decompress notes-solid.aril -o restored/
+uvx aril compress notes/ --model solid -o notes-solid.aril
+uvx aril decompress notes-solid.aril -o restored/
 ```
 
 Solid mode compresses file contents and archive metadata together in independent 1 MiB groups. Files in the same group can share compression context. It uses LZMA2 and serves as a model-free baseline for ARIL's neural modes.
@@ -54,8 +48,8 @@ Solid mode compresses file contents and archive metadata together in independent
 ## Context-mixing experiments
 
 ```sh
-uv run aril compress notes/ --model context-neural -o notes-context.aril
-uv run aril decompress notes-context.aril -o restored/
+uvx aril compress notes/ --model context-neural -o notes-context.aril
+uvx aril decompress notes-context.aril -o restored/
 ```
 
 These profiles share a bounded match history across files. `context-flat` models the contents as a single byte stream. `context` adds file type and indentation context. `context-neural` uses the same predictors and adapts their weights online with an integer neural mixer. `context-selective` bypasses that mixer during sustained exact matches. The mixer learns while encoding or decoding and needs no weight download. These modes are experimental and run in Python. `context-neural` uses raw or DEFLATE blocks for Git metadata, binary data, and blocks that DEFLATE shrinks to one-sixth of their original size. For other text, `context-neural` compares the actual neural and conventional payload sizes and keeps the smaller result. Run with `--stats` to see input bytes by compression decision. Use `context-neural-full` to run the mixer on every block.
@@ -63,8 +57,8 @@ These profiles share a bounded match history across files. `context-flat` models
 ## Grouped compression
 
 ```sh
-uv run aril compress project/ --model grouped --stats -o project.aril
-uv run aril decompress project.aril -o restored/
+uvx aril compress project/ --model grouped --stats -o project.aril
+uvx aril decompress project.aril -o restored/
 ```
 
 Grouped mode compares solid LZMA2 with the neural mixer on related text files. C/C++ sources and headers, JavaScript and TypeScript, Python sources and stubs, and assembly sources and includes share file-family groups within each directory. Numbered text files in frame directories also get a previous-frame delta trial. Git metadata and other binary data use conventional compression.
@@ -83,7 +77,7 @@ Build the optional Preflate helper with Cargo:
 
 ```sh
 cargo build --release --locked --manifest-path tools/preflate/Cargo.toml
-uv run aril compress ../repository -o repository.aril --stats
+uvx aril compress ../repository -o repository.aril --stats
 ```
 
 ARIL looks for `aril-preflate` on PATH or under `tools/preflate/target/release` in the checkout. With the helper available, it automatically tries Preflate on loose objects in Git repositories and in grouped mode. The helper verifies the original object bytes before ARIL can keep the candidate. Packfiles use the conventional route. Extraction requires the helper only when an archive contains a Preflate group.
@@ -92,4 +86,4 @@ Use `--no-preflate` to disable the trial or `--preflate` to require the helper. 
 
 ## Interactive text
 
-Run `uv run aril` for the text prompt. It uses `digits:byte_count:binary_prefix` codes. The `decompress` command can also restore files from those codes.
+Run `uvx aril` for the text prompt. It uses `digits:byte_count:binary_prefix` codes. The `decompress` command can also restore files from those codes.
